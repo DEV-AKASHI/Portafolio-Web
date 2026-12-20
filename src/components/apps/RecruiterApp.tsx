@@ -17,7 +17,7 @@ import {
 import { useWindowStore } from '@/store/useWindowStore';
 import { useNotificationStore } from '@/store/useNotificationStore';
 import { useSystemSounds } from '@/hooks/useSystemSounds';
-import { insforge } from '@/lib/insforge';
+import { supabase } from '@/lib/supabase';
 
 interface FeaturedProject {
   id: string;
@@ -69,7 +69,7 @@ export default function RecruiterApp() {
   useEffect(() => {
     const loadFeaturedFromDb = async () => {
       try {
-        const { data } = await insforge.database
+        const { data } = await supabase
           .from('projects')
           .select('*')
           .eq('is_featured', true)

@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
 import { Mail, CheckCircle, Loader2 } from 'lucide-react';
-import { insforge } from '@/lib/insforge';
+import { supabase } from '@/lib/supabase';
 import emailjs from '@emailjs/browser';
 
 const GithubIcon = ({ size = 18 }) => (
@@ -41,7 +41,7 @@ export default function ContactApp() {
 
     setIsSubmitting(true);
     try {
-      const { error } = await insforge.database
+      const { error } = await supabase
         .from('contact_messages')
         .insert([{
           name: formData.name,

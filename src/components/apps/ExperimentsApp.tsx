@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
 import { Lightbulb, Beaker, Loader2 } from 'lucide-react';
-import { insforge } from '@/lib/insforge';
+import { supabase } from '@/lib/supabase';
 import { sanitizeEmbed } from '@/utils/sanitize';
 
 export default function ExperimentsApp() {
@@ -19,7 +19,7 @@ export default function ExperimentsApp() {
 
   const fetchExperiments = async () => {
     try {
-      const { data, error } = await insforge.database
+      const { data, error } = await supabase
         .from('experiments')
         .select('*')
         .order('sort_order', { ascending: false });

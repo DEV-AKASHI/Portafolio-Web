@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Award, Plus, Search, Edit2, Trash2, CheckCircle, Clock, X, Save, Loader2, Link as LinkIcon, FileUp, File as FileIcon } from 'lucide-react';
 import { usePathname } from 'next/navigation';
-import { insforge } from '@/lib/insforge';
+import { supabase } from '@/lib/supabase';
 import { toast } from 'react-toastify';
 
 export default function AdminCertificates() {
@@ -33,7 +33,7 @@ export default function AdminCertificates() {
   const fetchCertificates = async () => {
     setIsLoading(true);
     try {
-      const { data, error } = await insforge.database
+      const { data, error } = await supabase
         .from('certificates')
         .select('*')
         .order('sort_order', { ascending: true });
@@ -84,7 +84,7 @@ export default function AdminCertificates() {
   const handleDelete = async (id: string) => {
     if (!confirm('¿Estás seguro de eliminar este certificado?')) return;
     try {
-      const { error } = await insforge.database
+      const { error } = await supabase
         .from('certificates')
         .delete()
         .eq('id', id);
@@ -114,14 +114,18 @@ export default function AdminCertificates() {
       const fileName = `cert_${Date.now()}.${fileExt}`;
       const filePath = `certificates/${fileName}`;
 
-      const { data, error: uploadError } = await insforge.storage
+      const { error: uploadError } = await supabase.storage
         .from('portfolio-assets')
-        .upload(filePath, fileToUpload);
+        .upload(filePath, fileToUpload, { upsert: true });
 
       if (uploadError) throw uploadError;
 
-      if (data?.url) {
-        setFormData((prev) => ({ ...prev, file_url: data.url }));
+      const { data: { publicUrl } } = supabase.storage
+        .from('portfolio-assets')
+        .getPublicUrl(filePath);
+
+      if (publicUrl) {
+        setFormData((prev) => ({ ...prev, file_url: publicUrl }));
         toast.success('Archivo subido');
       }
     } catch (error) {
@@ -148,13 +152,13 @@ export default function AdminCertificates() {
       };
 
       if (editingId) {
-        const { error } = await insforge.database
+        const { error } = await supabase
           .from('certificates')
           .update(payload)
           .eq('id', editingId);
         if (error) throw error;
       } else {
-        const { error } = await insforge.database
+        const { error } = await supabase
           .from('certificates')
           .insert([payload]);
         if (error) throw error;

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { insforge } from '@/lib/insforge';
+import { supabase } from '@/lib/supabase';
 import { toast } from 'react-toastify';
 
 type ProfileSettings = {
@@ -47,7 +47,7 @@ export default function AdminAbout() {
 
   const fetchProfile = async () => {
     try {
-      const { data, error } = await insforge.database
+      const { data, error } = await supabase
         .from('profile_settings')
         .select('*')
         .eq('id', PROFILE_ID)
@@ -84,7 +84,7 @@ export default function AdminAbout() {
     e.preventDefault();
     setSaving(true);
     try {
-      const { error } = await insforge.database
+      const { error } = await supabase
         .from('profile_settings')
         .update({
           display_name: formData.display_name,
@@ -122,14 +122,18 @@ export default function AdminAbout() {
       const fileName = `avatar-${Date.now()}.${fileExt}`;
       const filePath = `profile/${fileName}`;
 
-      const { data, error } = await insforge.storage
+      const { error } = await supabase.storage
         .from('portfolio-assets')
-        .upload(filePath, file);
+        .upload(filePath, file, { upsert: true });
 
       if (error) throw error;
 
-      if (data?.url) {
-        setFormData((prev) => ({ ...prev, avatar_url: data.url }));
+      const { data: { publicUrl } } = supabase.storage
+        .from('portfolio-assets')
+        .getPublicUrl(filePath);
+
+      if (publicUrl) {
+        setFormData((prev) => ({ ...prev, avatar_url: publicUrl }));
         toast.success('Imagen subida correctamente. Recuerda guardar los cambios.');
       }
     } catch (error: any) {
@@ -151,16 +155,20 @@ export default function AdminAbout() {
       const filePath = `cv/${fileName}`;
 
       // Remove existing file first (ignoring errors if it doesn't exist)
-      await insforge.storage.from('portfolio-assets').remove(filePath);
+      await supabase.storage.from('portfolio-assets').remove([filePath]);
 
-      const { data, error } = await insforge.storage
+      const { error } = await supabase.storage
         .from('portfolio-assets')
-        .upload(filePath, file);
+        .upload(filePath, file, { upsert: true });
 
       if (error) throw error;
 
-      if (data?.url) {
-        const urlWithCacheBuster = `${data.url}?v=${Date.now()}`;
+      const { data: { publicUrl } } = supabase.storage
+        .from('portfolio-assets')
+        .getPublicUrl(filePath);
+
+      if (publicUrl) {
+        const urlWithCacheBuster = `${publicUrl}?v=${Date.now()}`;
         setFormData((prev) => ({ 
           ...prev, 
           [lang === 'es' ? 'cv_url_es' : 'cv_url_en']: urlWithCacheBuster 

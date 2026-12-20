@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Mail, Loader2, Trash2, CheckCircle, Clock } from 'lucide-react';
-import { insforge } from '@/lib/insforge';
+import { supabase } from '@/lib/supabase';
 
 export default function AdminContact() {
   const [messages, setMessages] = useState<any[]>([]);
@@ -16,7 +16,7 @@ export default function AdminContact() {
   const fetchMessages = async () => {
     setIsLoading(true);
     try {
-      const { data, error } = await insforge.database
+      const { data, error } = await supabase
         .from('contact_messages')
         .select('*')
         .order('created_at', { ascending: false });
@@ -34,7 +34,7 @@ export default function AdminContact() {
   const handleDelete = async (id: string) => {
     if (!confirm('¿Eliminar este mensaje permanentemente?')) return;
     try {
-      const { error } = await insforge.database.from('contact_messages').delete().eq('id', id);
+      const { error } = await supabase.from('contact_messages').delete().eq('id', id);
       if (error) throw error;
       if (selectedMsg?.id === id) setSelectedMsg(null);
       fetchMessages();
@@ -47,7 +47,7 @@ export default function AdminContact() {
     setSelectedMsg(msg);
     if (msg.status === 'unread') {
       try {
-        await insforge.database.from('contact_messages').update({ status: 'read' }).eq('id', msg.id);
+        await supabase.from('contact_messages').update({ status: 'read' }).eq('id', msg.id);
         fetchMessages();
       } catch (e) {}
     }

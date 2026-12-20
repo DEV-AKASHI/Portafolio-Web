@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Award, ExternalLink, Calendar, FileText, Loader2, X } from 'lucide-react';
-import { insforge } from '@/lib/insforge';
+import { supabase } from '@/lib/supabase';
 import { useTranslations, useLocale } from 'next-intl';
 import { translateDate } from '@/utils/dateTranslator';
 
@@ -16,7 +16,7 @@ export default function CertificatesApp() {
   useEffect(() => {
     const fetchCerts = async () => {
       try {
-        const { data } = await insforge.database
+        const { data } = await supabase
           .from('certificates')
           .select('*')
           .eq('status', 'published')

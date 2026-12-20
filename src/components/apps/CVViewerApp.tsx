@@ -13,7 +13,7 @@ import {
   Languages, 
   AlertCircle 
 } from 'lucide-react';
-import { insforge } from '@/lib/insforge';
+import { supabase } from '@/lib/supabase';
 import { useSystemSounds } from '@/hooks/useSystemSounds';
 
 export default function CVViewerApp() {
@@ -29,7 +29,7 @@ export default function CVViewerApp() {
     const fetchCvUrls = async () => {
       try {
         setLoading(true);
-        const { data } = await insforge.database
+        const { data } = await supabase
           .from('profile_settings')
           .select('cv_url_es, cv_url_en')
           .eq('id', '00000000-0000-0000-0000-000000000001')

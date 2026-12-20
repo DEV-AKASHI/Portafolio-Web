@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Code2, Trash2, Loader2, Save } from 'lucide-react';
-import { insforge } from '@/lib/insforge';
+import { supabase } from '@/lib/supabase';
 import { toast } from 'react-toastify';
 import { Icon } from '@iconify/react';
 import { sanitizeSvg } from '@/utils/sanitize';
@@ -29,7 +29,7 @@ export default function AdminSkills() {
   const fetchSkills = async () => {
     setIsLoading(true);
     try {
-      const { data, error } = await insforge.database
+      const { data, error } = await supabase
         .from('skills')
         .select('*')
         .order('category')
@@ -77,7 +77,7 @@ export default function AdminSkills() {
     
     setIsSaving(true);
     try {
-      const { error } = await insforge.database
+      const { error } = await supabase
         .from('skills')
         .insert([{
           name: formData.name,
@@ -108,7 +108,7 @@ export default function AdminSkills() {
   const handleDelete = async (id: string) => {
     if (!confirm('¿Eliminar esta habilidad?')) return;
     try {
-      const { error } = await insforge.database.from('skills').delete().eq('id', id);
+      const { error } = await supabase.from('skills').delete().eq('id', id);
       if (error) throw error;
       fetchSkills();
       toast.success('Habilidad eliminada');

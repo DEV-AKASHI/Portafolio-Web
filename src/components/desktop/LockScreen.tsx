@@ -10,7 +10,6 @@ interface LockScreenProps {
   onUnlock: () => void;
 }
 
-import { insforge } from '@/lib/insforge';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useSettingsStore } from '@/store/useSettingsStore';
 

@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { useBrowserStore } from './BrowserApp';
 import { useWindowStore } from '@/store/useWindowStore';
-import { insforge } from '@/lib/insforge';
+import { supabase } from '@/lib/supabase';
 
 // Types for the file system
 type FileType = 'folder' | 'project' | 'text' | 'image';
@@ -40,7 +40,7 @@ export default function ProjectsApp() {
 
   useEffect(() => {
     const loadProjects = async () => {
-      const { data } = await insforge.database
+      const { data } = await supabase
         .from('projects')
         .select('*')
         .eq('status', 'published')

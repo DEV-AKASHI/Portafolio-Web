@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Lightbulb, Save, Trash2, Loader2, Code, Edit2, X } from 'lucide-react';
-import { insforge } from '@/lib/insforge';
+import { supabase } from '@/lib/supabase';
 import { toast } from 'react-toastify';
 
 export default function AdminExperiments() {
@@ -26,7 +26,7 @@ export default function AdminExperiments() {
   const fetchExperiments = async () => {
     setIsLoading(true);
     try {
-      const { data, error } = await insforge.database
+      const { data, error } = await supabase
         .from('experiments')
         .select('*')
         .order('sort_order', { ascending: false });
@@ -47,7 +47,7 @@ export default function AdminExperiments() {
     setIsSaving(true);
     try {
       if (editingId) {
-        const { error } = await insforge.database
+        const { error } = await supabase
           .from('experiments')
           .update({
             name_es: formData.name_es,
@@ -60,7 +60,7 @@ export default function AdminExperiments() {
           .eq('id', editingId);
         if (error) throw error;
       } else {
-        const { error } = await insforge.database
+        const { error } = await supabase
           .from('experiments')
           .insert([{
             name_es: formData.name_es,
@@ -111,7 +111,7 @@ export default function AdminExperiments() {
   const handleDelete = async (id: string) => {
     if (!confirm('¿Eliminar este experimento?')) return;
     try {
-      const { error } = await insforge.database.from('experiments').delete().eq('id', id);
+      const { error } = await supabase.from('experiments').delete().eq('id', id);
       if (error) throw error;
       fetchExperiments();
       toast.success('Experimento eliminado');

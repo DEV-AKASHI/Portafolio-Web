@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { LayoutDashboard, FolderKanban, UserCircle, LogOut, Menu, X, Code2, Award, Lightbulb, Mail, Briefcase, Settings, MessageCircle, FileText } from 'lucide-react';
 import { useAuthStore } from '@/store/useAuthStore';
-import { insforge } from '@/lib/insforge';
+import { supabase } from '@/lib/supabase';
 import { useSystemSounds } from '@/hooks/useSystemSounds';
 import ThemeToggle from '@/components/desktop/ThemeToggle';
 import { ToastContainer, toast } from 'react-toastify';
@@ -33,9 +33,11 @@ export default function AdminLayout({ children }: Readonly<{ children: React.Rea
   const handleGithubLogin = async () => {
     playClick();
     clearDenied();
-    const { error } = await insforge.auth.signInWithOAuth({
+    const { error } = await supabase.auth.signInWithOAuth({
       provider: 'github',
-      redirectTo: globalThis.location.origin + `/${locale}/admin`,
+      options: {
+        redirectTo: globalThis.location.origin + `/${locale}/admin`,
+      },
     });
     if (error) {
       console.error('Error logging in:', error.message);

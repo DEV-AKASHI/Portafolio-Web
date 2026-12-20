@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Briefcase, Plus, Save, Trash2, Loader2, Calendar } from 'lucide-react';
-import { insforge } from '@/lib/insforge';
+import { supabase } from '@/lib/supabase';
 import { toast } from 'react-toastify';
 
 export default function AdminExperience() {
@@ -27,7 +27,7 @@ export default function AdminExperience() {
   const fetchExperiences = async () => {
     setIsLoading(true);
     try {
-      const { data, error } = await insforge.database
+      const { data, error } = await supabase
         .from('experience')
         .select('*')
         .order('sort_order', { ascending: false });
@@ -47,7 +47,7 @@ export default function AdminExperience() {
     
     setIsSaving(true);
     try {
-      const { error } = await insforge.database
+      const { error } = await supabase
         .from('experience')
         .insert([{
           title_es: formData.title_es,
@@ -84,7 +84,7 @@ export default function AdminExperience() {
   const handleDelete = async (id: string) => {
     if (!confirm('¿Eliminar esta experiencia?')) return;
     try {
-      const { error } = await insforge.database.from('experience').delete().eq('id', id);
+      const { error } = await supabase.from('experience').delete().eq('id', id);
       if (error) throw error;
       fetchExperiences();
       toast.success('Experiencia eliminada');

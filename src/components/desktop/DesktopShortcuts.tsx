@@ -16,7 +16,7 @@ import {
 import { AppId, useWindowStore } from '@/store/useWindowStore';
 import { useNotificationStore } from '@/store/useNotificationStore';
 import { useSystemSounds } from '@/hooks/useSystemSounds';
-import { insforge } from '@/lib/insforge';
+import { supabase } from '@/lib/supabase';
 
 interface ShortcutItem {
   id: string;
@@ -54,7 +54,7 @@ export default function DesktopShortcuts() {
   useEffect(() => {
     const fetchCvUrls = async () => {
       try {
-        const { data } = await insforge.database
+        const { data } = await supabase
           .from('profile_settings')
           .select('cv_url_es, cv_url_en')
           .eq('id', '00000000-0000-0000-0000-000000000001')

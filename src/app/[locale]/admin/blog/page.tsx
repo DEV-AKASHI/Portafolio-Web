@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { insforge } from '@/lib/insforge';
+import { supabase } from '@/lib/supabase';
 import { Plus, Trash2, Save, Loader2 } from 'lucide-react';
 import { toast } from 'react-toastify';
 
@@ -37,7 +37,7 @@ export default function AdminBlogPage() {
 
   const fetchPosts = async () => {
     setIsLoading(true);
-    const { data, error } = await insforge.database
+    const { data, error } = await supabase
       .from('blog_posts')
       .select('*')
       .order('created_at', { ascending: false });
@@ -107,7 +107,7 @@ export default function AdminBlogPage() {
 
     if (selectedPost) {
       // Actualizar existente
-      const { error } = await insforge.database
+      const { error } = await supabase
         .from('blog_posts')
         .update(postData)
         .eq('id', selectedPost.id);
@@ -120,7 +120,7 @@ export default function AdminBlogPage() {
       }
     } else {
       // Crear nuevo (no pasamos id, lo genera postgres)
-      const { error } = await insforge.database
+      const { error } = await supabase
         .from('blog_posts')
         .insert([postData]);
         
@@ -144,7 +144,7 @@ export default function AdminBlogPage() {
     const id = postToDelete;
     setPostToDelete(null);
     
-    const { error } = await insforge.database
+    const { error } = await supabase
       .from('blog_posts')
       .delete()
       .eq('id', id);

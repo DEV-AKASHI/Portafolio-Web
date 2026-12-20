@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { insforge } from '@/lib/insforge';
+import { supabase } from '@/lib/supabase';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,7 +10,7 @@ export async function GET(request: NextRequest) {
     const isDownload = searchParams.get('download') === '1';
 
     // Obtener URLs del perfil
-    const { data } = await insforge.database
+    const { data } = await supabase
       .from('profile_settings')
       .select('cv_url_es, cv_url_en')
       .eq('id', '00000000-0000-0000-0000-000000000001')
@@ -20,9 +20,9 @@ export async function GET(request: NextRequest) {
       ? (data?.cv_url_en || data?.cv_url_es)
       : (data?.cv_url_es || data?.cv_url_en);
 
-    // Fallback URL directa a InsForge si no hay en profile_settings
+    // Fallback URL directa a Supabase Storage si no hay en profile_settings
     if (!targetUrl) {
-      targetUrl = `https://g4daaqsu.us-west.insforge.app/api/storage/buckets/portfolio-assets/objects/cv/CV_Jhonatan_Jimenez_${lang}.pdf`;
+      targetUrl = `https://rnnrqwowidhqmmrcgowj.supabase.co/storage/v1/object/public/portfolio-assets/cv/CV_Jhonatan_Jimenez_${lang}.pdf`;
     }
 
     // Limpiar posibles query params duplicados mal formados

@@ -21,7 +21,7 @@ const outfit = Outfit({
   display: "swap",
 });
 
-import { insforge } from '@/lib/insforge';
+import { supabase } from '@/lib/supabase';
 
 export async function generateMetadata(): Promise<Metadata> {
   let title = "AKASHI DEV | Software Engineer & UI/UX Designer";
@@ -29,7 +29,7 @@ export async function generateMetadata(): Promise<Metadata> {
   let keywords = "React, Nextjs, Frontend, Developer, OS";
 
   try {
-    const { data, error } = await insforge.database
+    const { data, error } = await supabase
       .from('site_settings')
       .select('seo_title, seo_description, seo_keywords')
       .eq('id', 1)

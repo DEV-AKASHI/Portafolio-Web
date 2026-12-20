@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useLocale } from 'next-intl';
 import { Send, MessageCircle, User, UserCheck, RotateCcw, Loader2 } from 'lucide-react';
-import { insforge } from '@/lib/insforge';
+import { supabase } from '@/lib/supabase';
 import { useSystemSounds } from '@/hooks/useSystemSounds';
 
 interface ChatMessage {
@@ -40,7 +40,7 @@ export default function ChatApp() {
 
   const createNewSession = async () => {
     try {
-      const { data, error } = await insforge.database
+      const { data, error } = await supabase
         .from('live_chats')
         .insert([{ visitor_name: 'Visitante' }])
         .select()
@@ -71,6 +71,7 @@ export default function ChatApp() {
 
   useEffect(() => {
     let pollInterval: NodeJS.Timeout | null = null;
+    let chatChannel: ReturnType<typeof supabase.channel> | null = null;
     let isSubscribed = true;
 
     const initChat = async () => {
@@ -85,7 +86,7 @@ export default function ChatApp() {
       if (currentChatId && isSubscribed) {
         // Cargar historial
         try {
-          const { data: history } = await insforge.database
+          const { data: history } = await supabase
             .from('chat_messages')
             .select('*')
             .eq('chat_id', currentChatId)
@@ -99,7 +100,7 @@ export default function ChatApp() {
         // Polling de respaldo periódico
         pollInterval = setInterval(async () => {
           try {
-            const { data } = await insforge.database
+            const { data } = await supabase
               .from('chat_messages')
               .select('*')
               .eq('chat_id', currentChatId)
@@ -117,22 +118,28 @@ export default function ChatApp() {
         }, 3500);
 
         // Suscripción Realtime para mensajes entrantes del admin
-        try {
-          await insforge.realtime.connect();
-          await insforge.realtime.subscribe(`chat:${currentChatId}`);
-
-          const handleIncoming = (payload: any) => {
-            if (payload && payload.sender === 'admin' && isSubscribed) {
-              setMessages((prev) => {
-                if (prev.some((m) => m.id === payload.id)) return prev;
-                playOpen();
-                return [...prev, payload as ChatMessage];
-              });
+        chatChannel = supabase
+          .channel(`chat:${currentChatId}`)
+          .on(
+            'postgres_changes',
+            {
+              event: 'INSERT',
+              schema: 'public',
+              table: 'chat_messages',
+              filter: `chat_id=eq.${currentChatId}`,
+            },
+            (payload) => {
+              const incoming = payload.new as ChatMessage;
+              if (incoming && incoming.sender === 'admin' && isSubscribed) {
+                setMessages((prev) => {
+                  if (prev.some((m) => m.id === incoming.id)) return prev;
+                  playOpen();
+                  return [...prev, incoming];
+                });
+              }
             }
-          };
-
-          insforge.realtime.on('new_message', handleIncoming);
-        } catch {}
+          )
+          .subscribe();
       }
 
       if (isSubscribed) {
@@ -145,6 +152,7 @@ export default function ChatApp() {
     return () => {
       isSubscribed = false;
       if (pollInterval) clearInterval(pollInterval);
+      if (chatChannel) supabase.removeChannel(chatChannel);
     };
   }, []);
 
@@ -167,7 +175,7 @@ export default function ChatApp() {
     setMessages((prev) => [...prev, tempMsg]);
 
     try {
-      await insforge.database.from('chat_messages').insert([
+      await supabase.from('chat_messages').insert([
         {
           chat_id: chatId,
           sender: 'visitor',
@@ -175,13 +183,10 @@ export default function ChatApp() {
         },
       ]);
 
-      await insforge.database
+      await supabase
         .from('live_chats')
         .update({ last_message_at: new Date().toISOString() })
         .eq('id', chatId);
-
-      await insforge.realtime.publish(`chat:${chatId}`, 'new_message', tempMsg);
-      await insforge.realtime.publish('admin_chats', 'chat_updated', { id: chatId });
     } catch (err) {
       console.error('Error enviando mensaje:', err);
     } finally {

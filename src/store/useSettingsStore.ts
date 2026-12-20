@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { insforge } from '@/lib/insforge';
+import { supabase } from '@/lib/supabase';
 
 interface SiteSettings {
   accent_color: string;
@@ -27,7 +27,7 @@ export const useSettingsStore = create<SettingsStore>((set) => ({
 
   fetchSettings: async () => {
     try {
-      const { data, error } = await insforge.database
+      const { data, error } = await supabase
         .from('site_settings')
         .select('*')
         .eq('id', 1)

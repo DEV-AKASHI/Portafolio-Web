@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Plus, FolderKanban, Image as ImageIcon, Trash2, Edit2, X, Loader2, Star, Lock } from 'lucide-react';
-import { insforge } from '@/lib/insforge';
+import { supabase } from '@/lib/supabase';
 import { toast } from 'react-toastify';
 
 type Project = {
@@ -55,7 +55,7 @@ export default function AdminProjects() {
 
   const fetchProjects = async () => {
     try {
-      const { data, error } = await insforge.database
+      const { data, error } = await supabase
         .from('projects')
         .select('*')
         .order('sort_order', { ascending: true });
@@ -109,10 +109,10 @@ export default function AdminProjects() {
       };
 
       if (editingId) {
-        const { error } = await insforge.database.from('projects').update(payload).eq('id', editingId);
+        const { error } = await supabase.from('projects').update(payload).eq('id', editingId);
         if (error) throw error;
       } else {
-        const { error } = await insforge.database.from('projects').insert([payload]);
+        const { error } = await supabase.from('projects').insert([payload]);
         if (error) throw error;
       }
       
@@ -130,7 +130,7 @@ export default function AdminProjects() {
   const handleDelete = async (id: string) => {
     if (!confirm('¿Eliminar este proyecto?')) return;
     try {
-      const { error } = await insforge.database.from('projects').delete().eq('id', id);
+      const { error } = await supabase.from('projects').delete().eq('id', id);
       if (error) throw error;
       fetchProjects();
       toast.success('Proyecto eliminado');
@@ -154,12 +154,15 @@ export default function AdminProjects() {
           const fileName = `img_${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`;
           const filePath = `projects/${fileName}`;
 
-          const { data, error } = await insforge.storage
+          const { error } = await supabase.storage
             .from('portfolio-assets')
-            .upload(filePath, compressedFile);
+            .upload(filePath, compressedFile, { upsert: true });
           
           if (error) throw error;
-          return data?.url;
+          const { data: { publicUrl } } = supabase.storage
+            .from('portfolio-assets')
+            .getPublicUrl(filePath);
+          return publicUrl;
         } catch (err) {
           console.error('Error uploading file:', err);
           return null;

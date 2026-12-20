@@ -1,9 +1,9 @@
 import { create } from 'zustand';
-import { insforge } from '@/lib/insforge';
-import { UserSchema } from '@insforge/sdk';
+import { supabase } from '@/lib/supabase';
+import type { User } from '@supabase/supabase-js';
 
 interface AuthState {
-  user: UserSchema | null;
+  user: User | null;
   isAdmin: boolean;
   profile: any | null;
   isLoading: boolean;
@@ -24,7 +24,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   deniedEmail: null,
 
   initialize: async () => {
-    const { data: { user }, error } = await insforge.auth.getCurrentUser();
+    const { data: { user } } = await supabase.auth.getUser();
     
     if (user) {
       // Security: validate by user ID from environment variable, never hardcoded
@@ -34,7 +34,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       if (!isAdmin) {
         // Store the denied email for UI feedback before signing out
         const email = user.email || 'desconocido';
-        await insforge.auth.signOut();
+        await supabase.auth.signOut();
         set({ user: null, isAdmin: false, isLoading: false, profile: null, accessDenied: true, deniedEmail: email });
         return;
       }
@@ -46,7 +46,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   fetchProfile: async () => {
-    const { data, error } = await insforge.database
+    const { data, error } = await supabase
       .from('profile_settings')
       .select('*')
       .eq('id', '00000000-0000-0000-0000-000000000001')
@@ -62,7 +62,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   signOut: async () => {
-    await insforge.auth.signOut();
+    await supabase.auth.signOut();
     set({ user: null, isAdmin: false, profile: null, accessDenied: false, deniedEmail: null });
   }
 }));

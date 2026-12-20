@@ -15,6 +15,10 @@ const nextConfig = {
       },
       {
         protocol: 'https',
+        hostname: 'rnnrqwowidhqmmrcgowj.supabase.co',
+      },
+      {
+        protocol: 'https',
         hostname: 'g4daaqsu.us-west.insforge.app',
       }
     ],

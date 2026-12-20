@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
 import { Code2, Server, Layout, Database, Wrench, Paintbrush, Loader2, Smartphone, Cloud, Terminal, Languages, Blocks, BrainCircuit, TestTube, ShieldCheck, ShoppingCart, GitBranch, Monitor, Network, RotateCcw } from 'lucide-react';
-import { insforge } from '@/lib/insforge';
+import { supabase } from '@/lib/supabase';
 import { Icon } from '@iconify/react';
 import { sanitizeSvg } from '@/utils/sanitize';
 
@@ -19,7 +19,7 @@ export default function SkillsApp() {
 
   const fetchSkills = async () => {
     try {
-      const { data, error } = await insforge.database
+      const { data, error } = await supabase
         .from('skills')
         .select('*')
         .order('sort_order', { ascending: true });

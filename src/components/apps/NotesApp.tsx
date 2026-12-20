@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { insforge } from '@/lib/insforge';
+import { supabase } from '@/lib/supabase';
 import { FileText, ChevronRight, Hash, Loader2 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -34,7 +34,7 @@ export default function NotesApp() {
 
   useEffect(() => {
     const fetchPosts = async () => {
-      const { data } = await insforge.database
+      const { data } = await supabase
         .from('blog_posts')
         .select('*')
         // El RLS ya filtra is_published = true para usuarios anónimos

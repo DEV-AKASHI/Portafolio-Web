@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { Settings, Save, Image, Palette, Globe, Loader2, UploadCloud } from 'lucide-react';
 import { useSettingsStore } from '@/store/useSettingsStore';
-import { insforge } from '@/lib/insforge';
+import { supabase } from '@/lib/supabase';
 import { toast } from 'react-toastify';
 
 export default function AdminSettings() {
@@ -35,7 +35,7 @@ export default function AdminSettings() {
   const handleSave = async () => {
     setIsSaving(true);
     try {
-      const { error } = await insforge.database
+      const { error } = await supabase
         .from('site_settings')
         .update(formData)
         .eq('id', 1);
@@ -63,14 +63,18 @@ export default function AdminSettings() {
       const fileName = `wallpaper_${Math.random()}.${fileExt}`;
       const filePath = `wallpapers/${fileName}`;
 
-      const { data, error } = await insforge.storage
+      const { error } = await supabase.storage
         .from('portfolio-assets')
-        .upload(filePath, file);
+        .upload(filePath, file, { upsert: true });
 
       if (error) throw error;
 
-      if (data?.url) {
-        setFormData(prev => ({ ...prev, wallpaper_url: data.url }));
+      const { data: { publicUrl } } = supabase.storage
+        .from('portfolio-assets')
+        .getPublicUrl(filePath);
+
+      if (publicUrl) {
+        setFormData(prev => ({ ...prev, wallpaper_url: publicUrl }));
         toast.success('Fondo subido correctamente');
       }
     } catch (err: any) {

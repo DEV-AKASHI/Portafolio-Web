@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useLocale } from 'next-intl';
 import { User, MapPin, Briefcase, GraduationCap, Heart } from 'lucide-react';
-import { insforge } from '@/lib/insforge';
+import { supabase } from '@/lib/supabase';
 
 export default function AboutApp() {
   const locale = useLocale();
@@ -14,7 +14,7 @@ export default function AboutApp() {
   useEffect(() => {
     async function fetchProfile() {
       try {
-        const { data, error } = await insforge.database
+        const { data, error } = await supabase
           .from('profile_settings')
           .select('*')
           .eq('id', '00000000-0000-0000-0000-000000000001')

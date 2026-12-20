@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { Briefcase, Loader2, Calendar } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { insforge } from '@/lib/insforge';
+import { supabase } from '@/lib/supabase';
 import { translateDate } from '@/utils/dateTranslator';
 
 export default function ExperienceApp() {
@@ -19,7 +19,7 @@ export default function ExperienceApp() {
 
   const fetchExperiences = async () => {
     try {
-      const { data, error } = await insforge.database
+      const { data, error } = await supabase
         .from('experience')
         .select('*')
         .order('sort_order', { ascending: false });

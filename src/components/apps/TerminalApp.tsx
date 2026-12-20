@@ -4,7 +4,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
 import { useWindowStore } from '@/store/useWindowStore';
 import { useThemeStore } from '@/store/useThemeStore';
-import { insforge } from '@/lib/insforge';
+import { supabase } from '@/lib/supabase';
 
 interface CommandLog {
   command: string;
@@ -34,7 +34,7 @@ export default function TerminalApp() {
   useEffect(() => {
     const loadCVs = async () => {
       try {
-        const { data } = await insforge.database
+        const { data } = await supabase
           .from('profile_settings')
           .select('cv_url_es, cv_url_en')
           .eq('id', '00000000-0000-0000-0000-000000000001')

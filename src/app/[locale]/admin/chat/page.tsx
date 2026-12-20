@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { insforge } from '@/lib/insforge';
+import { supabase } from '@/lib/supabase';
 import { User, Send, Loader2, MessageCircle } from 'lucide-react';
 
 interface LiveChat {
@@ -31,7 +31,7 @@ export default function AdminChatPage() {
   // Cargar chats
   useEffect(() => {
     const fetchChats = async () => {
-      const { data } = await insforge.database
+      const { data } = await supabase
         .from('live_chats')
         .select('*')
         .order('last_message_at', { ascending: false });
@@ -43,16 +43,14 @@ export default function AdminChatPage() {
     fetchChats();
 
     // Suscribirse a nuevos chats o actualizaciones
-    const setupRealtime = async () => {
-      try {
-        await insforge.realtime.connect();
-        await insforge.realtime.subscribe('admin_chats');
-        insforge.realtime.on('chat_updated', fetchChats);
-      } catch (e) {
-        console.warn('Realtime (admin_chats) falló:', e);
-      }
-    };
-    setupRealtime();
+    const adminChannel = supabase
+      .channel('admin_chats')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'live_chats' },
+        () => fetchChats()
+      )
+      .subscribe();
 
     // Polling de respaldo general cada 5 segundos
     const generalPoll = setInterval(() => {
@@ -61,17 +59,14 @@ export default function AdminChatPage() {
 
     return () => {
       clearInterval(generalPoll);
-      try {
-        insforge.realtime.off('chat_updated', fetchChats);
-        insforge.realtime.unsubscribe('admin_chats');
-      } catch (e) {}
+      supabase.removeChannel(adminChannel);
     };
   }, []);
 
   // Cargar mensajes del chat seleccionado
   const fetchMessages = async () => {
     if (!selectedChat) return;
-    const { data } = await insforge.database
+    const { data } = await supabase
       .from('chat_messages')
       .select('*')
       .eq('chat_id', selectedChat.id)
@@ -95,16 +90,19 @@ export default function AdminChatPage() {
 
     fetchMessages();
 
-    const setupChatRealtime = async () => {
-      try {
-        await insforge.realtime.connect();
-        await insforge.realtime.subscribe(`chat:${selectedChat.id}`);
-        insforge.realtime.on('new_message', handleNewMessage);
-      } catch (e) {
-        console.warn(`Realtime (chat:${selectedChat.id}) falló:`, e);
-      }
-    };
-    setupChatRealtime();
+    const chatChannel = supabase
+      .channel(`chat:${selectedChat.id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'chat_messages',
+          filter: `chat_id=eq.${selectedChat.id}`,
+        },
+        (payload) => handleNewMessage(payload.new)
+      )
+      .subscribe();
 
     // Polling de respaldo cada 3 segundos
     const pollInterval = setInterval(() => {
@@ -113,10 +111,7 @@ export default function AdminChatPage() {
 
     return () => {
       clearInterval(pollInterval);
-      try {
-        insforge.realtime.off('new_message', handleNewMessage);
-        insforge.realtime.unsubscribe(`chat:${selectedChat.id}`);
-      } catch (e) {}
+      supabase.removeChannel(chatChannel);
     };
   }, [selectedChat]);
 
@@ -137,22 +132,19 @@ export default function AdminChatPage() {
     setMessages(prev => [...prev, tempMsg]);
     setTimeout(() => messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 100);
 
-    await insforge.database.from('chat_messages').insert([
+    await supabase.from('chat_messages').insert([
       { chat_id: selectedChat.id, sender: 'admin', content: msg }
     ]);
     
-    await insforge.database
+    await supabase
       .from('live_chats')
       .update({ last_message_at: new Date().toISOString() })
       .eq('id', selectedChat.id);
-
-    await insforge.realtime.publish(`chat:${selectedChat.id}`, 'new_message', tempMsg);
-    await insforge.realtime.publish('admin_chats', 'chat_updated', { id: selectedChat.id });
   };
 
   const closeChat = async (e: React.MouseEvent, chatId: string) => {
     e.stopPropagation();
-    await insforge.database.from('live_chats').update({ status: 'closed' }).eq('id', chatId);
+    await supabase.from('live_chats').update({ status: 'closed' }).eq('id', chatId);
   };
 
   return (
